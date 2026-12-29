@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Suw: strojenie silnika w przeglądarce</title>
+<meta name="description" content="Symulator silnika benzynowego z turbo. Zmieniaj mapy zapłonu i mieszanki, unikaj spalania stukowego i sprawdź moc na hamowni.">
+<meta property="og:title" content="Suw: strojenie silnika w przeglądarce">
+<meta property="og:description" content="Mapy zapłonu i mieszanki, ciśnienie w cylindrze, spalanie stukowe i hamownia.">
+<meta property="og:image" content="https://kubabgt.github.io/suw/img/zrzut.jpg">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%2323303b'/><path d='M8 5h16v11H8z' fill='%23e9edf0'/><path d='M8 8h16M8 11h16' stroke='%2323303b' stroke-width='1.5'/><path d='M16 14l5 12' stroke='%23f0641e' stroke-width='4' stroke-linecap='round'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Semi+Condensed:wght@400..800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header><h1>Suw</h1><p>Silnik 2.0 turbo, który stroisz sam</p><button id="sound" aria-pressed="false">Dźwięk</button></header>
+<main>
+<section class="engine" aria-label="Cylinder">
+  <svg viewBox="0 0 260 420" role="img" aria-label="Przekrój cylindra w ruchu">
+    <defs><clipPath id="bore"><rect id="gasclip" x="78" width="104"/></clipPath><marker id="arr" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L8 4L0 8Z" fill="context-stroke"/></marker></defs>
+    <path d="M66 90V276H78V90ZM182 90V276H194V90Z" class="metal"/>
+    <rect id="gas" x="78" width="104"/><g clip-path="url(#bore)"><circle id="flame" cx="130" r="0"/></g>
+    <circle cx="130" cy="352" r="62" class="housing"/>
+    <g id="crank"><path d="M112 352a18 18 0 1 1 36 0l10 26a30 30 0 0 1 -56 0z" class="web"/><path d="M118 352L122 300H138L142 352Z" class="web"/><circle cx="130" cy="352" r="9" class="hole"/></g>
+    <path id="rod" class="rod"/>
+    <g id="piston"><path d="M79 -30H181V26H164V8H96V26H79Z" class="piston"/><path d="M79 -23H181M79 -16H181M79 -9H181" class="rings"/><circle cx="130" r="8" class="hole"/></g>
+    <g id="head"><path d="M66 -58H194V0H66Z" class="metal"/><path d="M66 -44Q104 -46 112 -1H86Q82 -22 66 -24Z" class="port"/><path d="M194 -44Q156 -46 148 -1H174Q178 -22 194 -24Z" class="port hot"/>
+      <path id="inflow" d="M24 -34H60" marker-end="url(#arr)"/><path id="outflow" d="M200 -34H236" marker-end="url(#arr)"/>
+      <g id="vin"><path d="M99 -78V-4M86 0H112L103 -6H95Z" class="valve"/></g><g id="vex"><path d="M161 -78V-4M148 0H174L165 -6H157Z" class="valve"/></g>
+      <path d="M125 -72H135V-14H125Z" class="sparkplug"/><path d="M130 -14V2" class="sparkplug2"/><path id="plug" d="M130 0l-9 8 8 -1 -4 9 13 -11 -8 1z"/></g>
+    <g id="boom"><path d="M84 6l10 8 -6 6 12 5M176 6l-10 8 6 6 -12 5"/></g>
+  </svg>
+  <div class="phase"><b id="strokeName"></b><span id="deg"></span></div>
+  <div class="spin"><button id="play">Zatrzymaj</button><input id="angle" type="range" min="-360" max="359" aria-label="Kąt obrotu wału"></div>
+</section>
+
+<section class="point" aria-label="Punkt pracy">
+  <div class="sliders">
+    <label><span>Obroty <output id="v-rpm"></output></span><input id="rpm" type="range" min="1000" max="6500" step="50"></label>
+    <label><span>Ciśnienie w dolocie <output id="v-map"></output></span><input id="map" type="range" min="30" max="240"></label>
+    <label><span>Doładowanie, najwyżej <output id="v-boost"></output></span><input id="boost" type="range" min="110" max="240" step="5"></label>
+    <label><span>Stopień sprężania <output id="v-cr"></output></span><input id="cr" type="range" min="8.5" max="12.5" step="0.1"></label>
+    <div class="oct"><span>Paliwo</span><div class="seg"><button data-oct="95">95</button><button data-oct="98">98</button><button data-oct="102">102</button></div></div>
+  </div>
+  <dl>
+    <div><dt>Moment</dt><dd><b id="o-nm"></b> Nm</dd></div><div><dt>Moc</dt><dd><b id="o-hp"></b> KM</dd></div>
+    <div><dt>Zapłon</dt><dd><b id="o-adv"></b>°</dd></div><div><dt>Lambda</dt><dd><b id="o-lam"></b></dd></div>
+    <div><dt>Spaliny, limit 970</dt><dd><b id="o-egt"></b> °C</dd></div><div><dt>Ciśnienie, limit 118</dt><dd><b id="o-pmax"></b> bar</dd></div>
+    <div><dt>Granica stuków</dt><dd><b id="o-knock"></b> %</dd><i class="bar"><i id="knockbar"></i></i></div><div><dt>Zużycie</dt><dd><b id="o-bsfc"></b> g/kWh</dd></div>
+  </dl>
+  <div class="charts">
+    <figure><figcaption>Ciśnienie w cylindrze [bar] a kąt wału</figcaption><svg id="pt" viewBox="0 0 500 230"></svg></figure>
+    <figure><figcaption>Moment a wyprzedzenie zapłonu w tym punkcie</figcaption><svg id="tm" viewBox="0 0 500 230"></svg></figure>
+  </div>
+</section>
+
+<section class="maps">
+  <div class="mhead"><div class="seg"><button data-tab="ign" aria-pressed="true">Zapłon</button><button data-tab="lam" aria-pressed="false">Mieszanka</button></div><span id="unit">stopnie przed GMP</span>
+    <div class="mtools"><button id="minus" aria-label="Zmniejsz zaznaczone">−</button><button id="plus" aria-label="Zwiększ zaznaczone">+</button><button id="goto">Do punktu</button><button id="all">Zaznacz wszystko</button><button id="undo">Cofnij</button><button id="base">Mapa seryjna</button></div></div>
+  <div id="grid" role="grid" tabindex="0" aria-label="Mapa: obroty w poziomie, ciśnienie w dolocie w pionie"></div>
+  <p class="tip">Przeciągnij, żeby zaznaczyć kilka pól. Z klawiatury: strzałki, plus i minus albo liczba i Enter.</p>
+</section>
+
+<section class="dyno">
+  <div class="mhead"><h2>Hamownia</h2><button id="pull" class="main">Uruchom przebieg</button></div>
+  <svg id="dy" viewBox="0 0 720 314" role="img" aria-label="Wykres momentu i mocy"></svg>
+  <p id="verdict" role="status">Poprzedni przebieg zostaje na wykresie jako cieńsza linia, więc łatwo porównać zmiany.</p>
+  <ol id="tasks"></ol>
+</section>
+<section class="know"><h2>Od czego zacząć</h2>
+  <p>Wcześniejszy zapłon zwykle daje więcej momentu i chłodniejsze spaliny, ale podnosi ciśnienie i zbliża do stuków. Bogatsza mieszanka (niższa lambda) chłodzi ładunek i odsuwa stuki, kosztem zużycia paliwa. Doładowanie podnosi wszystko naraz.</p>
+  <p>To uproszczony model do nauki. Pokazuje właściwe zależności, ale jego liczb nie wolno przenosić do prawdziwego sterownika.</p></section>
+</main>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
